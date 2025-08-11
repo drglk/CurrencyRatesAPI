@@ -1,0 +1,97 @@
+openapi: 3.0.3
+info:
+  title: CurrencyRatesAPI
+  version: "1.0.0"
+  description: REST API для получения курсов валют из внешнего источника
+servers:
+  - url: http://localhost:8082
+    description: Local server
+tags:
+  - name: Currency
+    description: Операции с курсами валют
+  - name: Health
+    description: Проверка состояния сервиса
+paths:
+  /currency:
+    get:
+      tags:
+        - Currency
+      summary: Получить курсы валют
+      description: |
+        Возвращает список курсов валют на указанную дату или на текущую дату.
+        Если указан параметр `val`, возвращает курс только для одной валюты.
+      parameters:
+        - name: date
+          in: query
+          description: Дата в формате DD/MM/YYYY
+          required: false
+          schema:
+            type: string
+            pattern: '^\d{2}/\d{2}/\d{4}$'
+          example: "10/08/2025"
+        - name: val
+          in: query
+          description: Код валюты (например, USD, EUR)
+          required: false
+          schema:
+            type: string
+            minLength: 3
+            maxLength: 3
+          example: "USD"
+      responses:
+        "200":
+          description: Список курсов валют или курс конкретной валюты
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CurrencyRate'
+        "400":
+          description: Неверный формат даты или параметра
+        "404":
+          description: Валюта или данные за указанную дату не найдены
+        "500":
+          description: Внутренняя ошибка сервера.  
+  /health:
+   get:
+    tags:
+      - Health
+    summary: Healthcheck
+    description: |
+      Проверяет готовность сервиса к работе
+    responses:
+      "200":
+        description: Сервис работает исправно.
+components:
+  schemas:
+    CurrencyRate:
+      type: object
+      properties:
+        num_code:
+          type: integer
+          example: 840
+        char_code:
+          type: string
+          example: USD
+        nominal:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Доллар США
+        value:
+          type: number
+          format: float
+          example: 88.6118
+        vunit_rate:
+          type: number
+          format: float
+          example: 88.6118
+        date:
+          type: string
+          format: date-time
+          example: "2025-08-10T00:00:00Z"

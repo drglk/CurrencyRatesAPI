@@ -1,0 +1,67 @@
+networks:
+  prod:
+
+services:
+  migrator:
+    build: ./tools/migrator
+    container_name: migrator
+    env_file: .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      POSTGRES_ADDR: ${POSTGRES_ADDR}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - prod
+  redis:
+    build: ./tools/redis
+    stop_signal: SIGTERM
+    stop_grace_period: 30s
+    container_name: redis
+    env_file: .env
+    ports:
+      - 6379:6379
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+    networks:
+      - prod
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $$REDIS_PASSWORD ping | grep PONG"]
+      interval: 2s
+      retries: 20
+      start_period: 20s
+  api:
+    build: .
+    stop_signal: SIGTERM
+    stop_grace_period: 30s
+    container_name: api
+    env_file: .env
+    ports:
+      - 8082:8082
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - prod
+  postgres:
+    image: postgres:17.5
+    stop_signal: SIGTERM
+    stop_grace_period: 30s
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${POSTGRES_PORT}:${POSTGRES_PORT}"
+    networks:
+      - prod
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER}", "-d", "${POSTGRES_DB}"]
+      interval: 2s
+      retries: 10
+      start_period: 20s

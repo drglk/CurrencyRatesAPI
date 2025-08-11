@@ -1,0 +1,12 @@
+env: "prod" #local, dev, prod
+
+location: "Europe/Moscow"
+external_url: "https://cbr.ru/scripts/XML_daily.asp"
+
+http_server:
+  address: "0.0.0.0:8082"
+  timeout: 10s
+  idle_timeout: 60s
+
+cache:
+  data_ttl: 24h
